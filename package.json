@@ -1,0 +1,38 @@
+{
+  "name": "lichii-hub",
+  "productName": "Lichii Hub",
+  "version": "1.3.0",
+  "description": "A console-style home menu game hub for Lichii",
+  "main": "main.js",
+  "author": "You",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win zip --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.lichii.hub",
+    "productName": "Lichii Hub",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "preload-pad.js",
+      "lichii.js",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    }
+  }
+}

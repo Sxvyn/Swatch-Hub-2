@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob: https: http:; media-src 'self' file: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Lichii Hub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark">
+  <!-- Background art (crossfades between two layers) -->
+  <div id="bg">
+    <div class="bg-layer" id="bgA"></div>
+    <div class="bg-layer" id="bgB"></div>
+    <div class="bg-shade"></div>
+  </div>
+
+  <main id="home">
+    <header id="topbar">
+      <button class="avatar" id="avatar" title="Profile" data-nav>
+        <img id="avatarImg" alt="">
+        <span id="avatarInitial"></span>
+        <i class="dot"></i>
+      </button>
+      <div class="status">
+        <span id="clock">--:--</span>
+        <svg id="wifi" viewBox="0 0 24 24" aria-label="Online"><path d="M12 18.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Z"/><path d="M7.4 15.3a6.6 6.6 0 0 1 9.2 0l-1.6 1.7a4.3 4.3 0 0 0-6 0Z"/><path d="M4.2 12.1a11.1 11.1 0 0 1 15.6 0l-1.6 1.6a8.8 8.8 0 0 0-12.4 0Z"/><path d="M1 8.9a15.6 15.6 0 0 1 22 0l-1.6 1.6a13.3 13.3 0 0 0-18.8 0Z"/></svg>
+        <span id="battPct"></span>
+        <svg id="battery" viewBox="0 0 34 18" aria-label="Battery"><rect x="1" y="1.5" width="28" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="30.5" y="6" width="2.5" height="6" rx="1" fill="currentColor"/><rect id="battFill" x="3.5" y="4" width="23" height="10" rx="1.6" fill="currentColor"/><path id="battBolt" d="M17 3.5 11 10h4.5l-1.5 5 6-6.6h-4.6Z" fill="#1d1f24" stroke="#fff" stroke-width=".6"/></svg>
+      </div>
+    </header>
+
+    <section id="shelf">
+      <div id="tileTitle"><span class="pin" id="titleIcon"></span><span id="titleText"></span></div>
+      <div id="row"></div>
+    </section>
+
+    <nav id="dock"></nav>
+
+    <footer id="bottombar">
+      <div class="input-mode" id="inputMode" title="Controls"></div>
+      <div class="music" id="music"><span class="note">&#9834;</span><span id="musicName"></span><i class="bar"><b id="musicProg"></b></i></div>
+      <div class="hints">
+        <span class="hint" data-act="options"><b class="btn plus">+</b><em>Options</em></span>
+        <span class="hint" data-act="start"><b class="btn">A</b><em id="startLabel">Start</em></span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Overlays -->
+  <div id="overlay" class="hidden"></div>
+  <div id="launch" class="hidden"><div class="launch-card"><div class="launch-art" id="launchArt"></div><div class="launch-text" id="launchText"></div></div></div>
+  <div id="toast"></div>
+  <audio id="bgm" loop></audio>
+
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
