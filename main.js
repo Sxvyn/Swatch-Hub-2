@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const lichii = require('./lichii');
 
+// Keep using the settings folder from before the rename, so nothing is lost
+app.setPath('userData', path.join(app.getPath('appData'), 'Lichii Hub'));
+
 // Keep the hub awake while a game covers it, so the Home button always works
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
@@ -63,7 +66,7 @@ function createWindow() {
     backgroundColor: '#1d1f24',
     fullscreen: !!cfg.fullscreen,
     autoHideMenuBar: true,
-    title: 'Lichii Hub',
+    title: 'Switch 2 HUB for Lichii',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

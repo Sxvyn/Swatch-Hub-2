@@ -1,8 +1,8 @@
 {
-  "name": "lichii-hub",
-  "productName": "Lichii Hub",
-  "version": "1.3.0",
-  "description": "A console-style home menu game hub for Lichii",
+  "name": "switch-2-hub-for-lichii",
+  "productName": "Switch 2 HUB for Lichii",
+  "version": "1.3.1",
+  "description": "A Switch 2-style Home menu for the Lichii emulator",
   "main": "main.js",
   "author": "You",
   "license": "MIT",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "com.lichii.hub",
-    "productName": "Lichii Hub",
+    "productName": "Switch 2 HUB for Lichii",
     "directories": {
       "output": "dist"
     },

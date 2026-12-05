@@ -1,4 +1,4 @@
-/* Lichii Hub – home menu */
+/* Switch 2 HUB for Lichii – home menu */
 (() => {
   const hub = window.hub;
   const $ = s => document.querySelector(s);
@@ -720,7 +720,7 @@
           row('Album folder', cfg.screenshotsFolder || 'Pictures\\Screenshots', 'Choose', async () => { const p = await hub.pickFolder(); if (p) await save({ screenshotsFolder: p }); }),
           el('h3', '', 'Controls'),
           el('div', 'note-box', 'Controller: D-pad or left stick to move · A (bottom button) to start · B to go back · Start/Menu for Options.<br>Keyboard: arrow keys · Enter · Esc · X for Options · F11 full screen · Home key to go back to your game.'),
-          row('Quit Lichii Hub', '', '', () => hub.quit())
+          row('Quit Switch 2 HUB for Lichii', '', '', () => hub.quit())
         );
       }
       const nodes = main.querySelectorAll('[data-nav]');
@@ -742,7 +742,7 @@
       ...(runningGame ? [{ label: `Close ${runningGame.name}`, danger: true, act: () => { closeOverlay(true); confirmClose(); } }] : []),
       { label: 'Minimize', act: () => { closeAll(); hub.minimize(); } },
       { label: 'Full screen on / off', act: () => { closeAll(); hub.toggleFullscreen(); } },
-      { label: 'Quit Lichii Hub', danger: true, act: () => hub.quit() }
+      { label: 'Quit Switch 2 HUB for Lichii', danger: true, act: () => hub.quit() }
     ]);
   }
   function openControllers() {

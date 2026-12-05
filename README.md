@@ -1,6 +1,6 @@
-# Lichii Hub
+# Switch 2 HUB for Lichii
 
-A console-style Home menu for the [Lichii](https://github.com/zortos293/Eglantine) emulator on Windows. Big game tiles, a dock of round buttons, controller support, and a Home button that pops up over your game.
+A Switch 2-style Home menu for the [Lichii](https://github.com/zortos293/Eglantine) emulator on Windows. Big game tiles, a dock of round buttons, controller support, and a Home button that pops up over your game.
 
 ![Home screen](docs/home.png)
 
@@ -14,7 +14,7 @@ A console-style Home menu for the [Lichii](https://github.com/zortos293/Eglantin
 ![Running game on Home](docs/running.png)
 
 ## Install
-1. Download `Lichii-Hub-<version>-win.zip` from [Releases](../../releases), unzip it anywhere and run `Lichii Hub.exe`.
+1. Download `Switch-2-HUB-for-Lichii-<version>-win.zip` from [Releases](../../releases), unzip it anywhere and run `Switch 2 HUB for Lichii.exe`.
    Windows SmartScreen may warn because the app isn't signed: choose **More info → Run anyway**.
 2. Open **Settings → Lichii → lichii.exe location** and pick your `lichii.exe`.
 3. That's it. The hub reads your game folders from `%APPDATA%\lichii\config\qt-config.ini`, the same list Lichii shows. You can add extra folders under **Settings → Game Library**.
@@ -50,15 +50,15 @@ Your game is the first tile, marked Running. **A** resumes it, and **+ / X → C
 | Jump 4 tiles | LB / RB | |
 | Full screen | View / Select | F11 |
 
-Your settings are saved in `%APPDATA%\lichii-hub\config.json`.
+Your settings are saved in `%APPDATA%\Lichii Hub\config.json`.
 
 ## Build from source
 ```
 npm install
 npm start          # run from source
-npm run dist       # build dist/Lichii Hub-1.0.0-win.zip
+npm run dist       # build dist/Switch 2 HUB for Lichii-<version>-win.zip
 ```
 The UI lives in `renderer/` (index.html, style.css, app.js). The Lichii connection logic is in `lichii.js`.
 
 ## License
-MIT. Lichii Hub is a fan-made launcher and isn't affiliated with Nintendo or the Lichii project. All icons and artwork in this repo are original.
+MIT. Switch 2 HUB for Lichii is a fan-made launcher. It isn't affiliated with or endorsed by Nintendo or the Lichii project. Nintendo Switch is a trademark of Nintendo. All icons and artwork in this repo are original.

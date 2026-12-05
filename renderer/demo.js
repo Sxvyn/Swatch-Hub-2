@@ -1,5 +1,5 @@
 // Browser preview only: when the page runs outside the app there is no window.hub,
-// so this fills in a pretend library. Inside Lichii Hub this file does nothing.
+// so this fills in a pretend library. Inside Switch 2 HUB for Lichii this file does nothing.
 if (!window.hub) {
   const art = (title, c1, c2, shape) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="280" height="400" fill="url(#g)"/>${shape}<text x="20" y="360" font-family="Segoe UI,Arial" font-weight="800" font-size="30" fill="#fff">${title}</text></svg>`);
