@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('hub', {
   onRunning: cb => ipcRenderer.on('game:running', (_e, r) => cb(r)),
   onShown: cb => ipcRenderer.on('hub:shown', (_e, info) => cb(info)),
   onHidden: cb => ipcRenderer.on('hub:hidden', () => cb()),
+  onPaused: cb => ipcRenderer.on('hub:paused', (_e, p) => cb(p)),
+  onWindowed: cb => ipcRenderer.on('hub:windowed', (_e, w) => cb(w)),
   onPadBtn: cb => ipcRenderer.on('pad:btn', (_e, a) => cb(a)),
   onLibraryChanged: cb => ipcRenderer.on('library:changed', (_e, info) => cb(info))
 });

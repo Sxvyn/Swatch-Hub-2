@@ -343,3 +343,36 @@ body.booting #home { opacity: 0; transform: scale(1.03); }
 body.home-enter #home { animation: homeIn .35s var(--ease); }
 @keyframes homeIn { from { opacity: 0; transform: scale(1.04); } }
 body.home-leave #home { opacity: 0; transform: scale(.97); transition: opacity .15s, transform .15s; }
+
+/* ---------- See-through overlay over a running game (like Steam / PS5 / Switch) ---------- */
+body.overlay, html:has(body.overlay) { background: transparent !important; }
+body.overlay #bg { display: none; }
+body.overlay::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8,10,14,.72) 0%, rgba(8,10,14,.38) 32%, rgba(8,10,14,.45) 62%, rgba(8,10,14,.88) 100%),
+    radial-gradient(ellipse at 50% 45%, transparent 0%, rgba(0,0,0,.35) 100%);
+  animation: fadein .25s ease;
+}
+body.overlay.theme-light::before {
+  background: linear-gradient(180deg, rgba(240,242,246,.75) 0%, rgba(240,242,246,.45) 35%, rgba(240,242,246,.55) 65%, rgba(240,242,246,.9) 100%);
+}
+body.overlay #home { animation: overlayIn .28s var(--ease); }
+@keyframes overlayIn { from { opacity: 0; transform: translateY(2vh); } }
+body.overlay .dock-btn { background: rgba(40,44,52,.82); }
+body.overlay .tile:not(.sel) { filter: brightness(.92); }
+body.overlay #overlay { background: rgba(6,8,12,.45); }
+
+.paused-pill {
+  display: none; align-items: center; gap: .9vh; font-size: 1.9vh; font-weight: 700;
+  background: rgba(255,255,255,.14); padding: .7vh 1.6vh; border-radius: 2vh; margin-right: 1vh;
+  backdrop-filter: blur(6px);
+}
+.paused-pill i { width: 1vh; height: 1.4vh; border-left: .35vh solid currentColor; border-right: .35vh solid currentColor; }
+body.overlay.paused .paused-pill { display: inline-flex; }
+
+/* windowed mode: drag the window by its top bar */
+body.windowed #topbar { -webkit-app-region: drag; }
+body.windowed #topbar button, body.windowed #topbar .status { -webkit-app-region: no-drag; }
+body.windowed { border-radius: 1.2vh; overflow: hidden; }
+html:has(body.windowed) { background: transparent; }

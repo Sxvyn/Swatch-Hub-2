@@ -714,9 +714,10 @@
             if (cfg.hotkeyOk === false) toast(`${next} is taken by another app`, true);
           }),
           row('Hold Select + Start to open Home', 'For controllers without a Home button (Xbox, PlayStation)', cfg.homeCombo === false ? 'Off' : 'On', async () => { await save({ homeCombo: cfg.homeCombo === false }); }),
+          row('Pause the game while Home is open', 'Stops your controller from moving the game while you use Home', cfg.pauseOnHome === false ? 'Off' : 'On', async () => { await save({ pauseOnHome: cfg.pauseOnHome === false }); }),
           row('Show Home when a game closes', '', cfg.returnHomeOnExit === false ? 'Off' : 'On', async () => { await save({ returnHomeOnExit: cfg.returnHomeOnExit === false }); }),
           el('h3', '', 'Window'),
-          row('Minimize hub when a game starts', '', cfg.minimizeOnLaunch ? 'On' : 'Off', async () => { await save({ minimizeOnLaunch: !cfg.minimizeOnLaunch }); }),
+          row('Hide the hub while you play', 'It waits in the system tray; Home brings it back', cfg.minimizeOnLaunch ? 'On' : 'Off', async () => { await save({ minimizeOnLaunch: !cfg.minimizeOnLaunch }); }),
           row('Album folder', cfg.screenshotsFolder || 'Pictures\\Screenshots', 'Choose', async () => { const p = await hub.pickFolder(); if (p) await save({ screenshotsFolder: p }); }),
           el('h3', '', 'Controls'),
           el('div', 'note-box', 'Controller: D-pad or left stick to move · A (bottom button) to start · B to go back · Start/Menu for Options.<br>Keyboard: arrow keys · Enter · Esc · X for Options · F11 full screen · Home key to go back to your game.'),
@@ -895,6 +896,8 @@
     if (hub.onRunning) hub.onRunning(applyRunning);
     if (hub.onShown) hub.onShown(info => {
       closeAll();
+      document.body.classList.toggle('overlay', !!(info && info.overlay));
+      if (!(info && info.overlay)) document.body.classList.remove('paused');
       if (info && info.running) applyRunning(info.running);
       zone = 'row'; sel = 0; viewStart = 0;
       renderFocus(); updateSel(true);
@@ -903,6 +906,9 @@
       tone([988, 1319], { dur: .1, type: 'triangle', vol: .07, gap: .06 });
       if (actx && actx.state === 'suspended') actx.resume();
     });
+    if (hub.onHidden) hub.onHidden(() => { document.body.classList.remove('paused'); });
+    if (hub.onPaused) hub.onPaused(p => document.body.classList.toggle('paused', !!p));
+    if (hub.onWindowed) hub.onWindowed(w => document.body.classList.toggle('windowed', !!w));
     if (hub.onPadBtn) hub.onPadBtn(a => {
       setInputMode('gamepad');
       if (a === 'left') dir(-1, 0); else if (a === 'right') dir(1, 0);

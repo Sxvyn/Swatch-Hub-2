@@ -1,8 +1,9 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, globalShortcut, screen, Tray, Menu, nativeImage } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const lichii = require('./lichii');
+const native = require('./native');
 
 // Keep using the settings folder from before the rename, so nothing is lost
 app.setPath('userData', path.join(app.getPath('appData'), 'Lichii Hub'));
@@ -38,7 +39,8 @@ const DEFAULT_CONFIG = {
   screenshotsFolder: '',
   homeHotkey: 'Ctrl+Shift+H', // keyboard shortcut that opens Home over a game
   homeCombo: true,            // hold Select + Start on a controller to open Home
-  returnHomeOnExit: true      // show Home when the game closes
+  returnHomeOnExit: true,     // show Home when the game closes
+  pauseOnHome: true           // pause the game while Home is open (stops the controller driving it)
 };
 
 function readConfig() {
@@ -56,28 +58,55 @@ function writeConfig(cfg) {
 }
 
 let win;
+let tray = null;
+const ICON = path.join(__dirname, 'build', 'icon.png');
+
 function createWindow() {
-  const cfg = readConfig();
+  // Frameless + transparent so Home can float over a running game with the game still visible
   win = new BrowserWindow({
     width: 1600,
     height: 900,
-    minWidth: 960,
-    minHeight: 540,
-    backgroundColor: '#1d1f24',
-    fullscreen: !!cfg.fullscreen,
-    autoHideMenuBar: true,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    show: false,
     title: 'Switch 2 HUB for Lichii',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      backgroundThrottling: false
     }
   });
   win.setMenu(null);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.once('ready-to-show', () => { applyWindowMode(readConfig().fullscreen); win.show(); });
   win.on('focus', () => win.webContents.send('hub:focus'));
   win.on('closed', () => { win = null; app.quit(); });
+
+  try {
+    tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
+    tray.setToolTip('Switch 2 HUB for Lichii');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Open Home', click: () => showHome() },
+      { type: 'separator' },
+      { label: 'Quit', click: () => app.quit() }
+    ]));
+    tray.on('click', () => showHome());
+  } catch {}
+}
+
+// Full screen = cover the whole display; otherwise a 1600x900 window in the middle
+function applyWindowMode(full, display) {
+  if (!win) return;
+  const d = display || screen.getDisplayMatching(win.getBounds());
+  if (full) win.setBounds(d.bounds);
+  else {
+    const w = Math.min(1600, d.workArea.width), h = Math.min(900, d.workArea.height);
+    win.setBounds({ x: d.workArea.x + Math.round((d.workArea.width - w) / 2), y: d.workArea.y + Math.round((d.workArea.height - h) / 2), width: w, height: h });
+  }
+  send('hub:windowed', !full);
 }
 
 function send(channel, data) { if (win && !win.isDestroyed()) win.webContents.send(channel, data); }
@@ -90,37 +119,115 @@ app.whenReady().then(() => {
   detectRunningLichii();
 });
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); unpauseGame(); });
+// never leave a game frozen if the hub stops unexpectedly
+process.on('uncaughtException', err => { unpauseGame(); console.error(err); });
+process.on('exit', () => unpauseGame());
 
 // ---------- Home overlay ----------
-// While a game runs the hub waits in the background. The Home button (controller Home,
-// hold Select+Start, or the keyboard shortcut) brings Home up on top of the game; pressing
-// it again, or choosing Resume, drops back into the game.
+// While a game runs the hub waits hidden (tray icon). The Home button (controller Home,
+// hold Select+Start, or the keyboard shortcut) brings Home up as a see-through overlay on top
+// of the game and pauses the game, so the controller only moves Home. Pressing Home again, or
+// choosing Resume, unpauses the game and hands it back the screen.
 let overlayUp = false;
+let gameHwnd = 0;
+let pausedPids = [];
 
 function homeShowing() {
-  return !!win && (overlayUp || (win.isVisible() && !win.isMinimized() && win.isFocused()));
+  return !!win && win.isVisible() && (overlayUp || (!win.isMinimized() && win.isFocused()));
 }
 
-function showHome() {
+function listPids(image) {
+  return new Promise(resolve => {
+    if (process.platform !== 'win32' || !image) return resolve([]);
+    execFile('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH', '/FO', 'CSV'], { windowsHide: true }, (err, out) => {
+      if (err) return resolve([]);
+      const pids = [];
+      for (const line of String(out).split(/\r?\n/)) {
+        const m = line.match(/^"([^"]+)","(\d+)"/);
+        if (m && m[1].toLowerCase() === image.toLowerCase()) pids.push(Number(m[2]));
+      }
+      resolve(pids);
+    });
+  });
+}
+
+async function pauseGame() {
+  if (!running || !running.image || !readConfig().pauseOnHome || !native.available()) return false;
+  const pids = await listPids(running.image);
+  if (!overlayUp) return false; // Home was closed while we were looking
+  const n = native.suspend(pids);
+  pausedPids = n ? pids : [];
+  return n > 0;
+}
+function unpauseGame() {
+  if (!pausedPids.length) return;
+  try { native.resume(pausedPids); } catch {}
+  pausedPids = [];
+}
+
+function focusHub() {
+  if (!win) return;
+  if (!native.focus(native.hwndOf(win))) win.focus();
+  win.focus();
+}
+
+async function showHome() {
   if (!win) return;
   if (homeShowing()) { if (running) resumeGame(); return; }
-  overlayUp = !!running;
+
+  if (running) {
+    // Overlay over the game
+    const fg = native.foreground();
+    const mine = native.hwndOf(win);
+    if (fg && String(fg) !== String(mine)) gameHwnd = fg;
+    overlayUp = true;
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    send('hub:shown', { running: publicRunning(), overlay: true });
+    if (win.isMinimized()) win.restore();
+    win.setBounds(display.bounds);
+    win.setAlwaysOnTop(true, 'screen-saver');
+    setTimeout(() => {
+      if (!win || !overlayUp) return;
+      win.show();
+      win.moveTop();
+      focusHub();
+    }, 60); // let the page switch to see-through first
+    const paused = await pauseGame();
+    send('hub:paused', paused);
+    return;
+  }
+
+  // Normal Home (no game running)
+  overlayUp = false;
+  send('hub:shown', { running: null, overlay: false });
   if (win.isMinimized()) win.restore();
+  applyWindowMode(readConfig().fullscreen);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.show();
   win.moveTop();
-  win.focus();
-  if (!overlayUp) setTimeout(() => win && win.setAlwaysOnTop(false), 600);
-  send('hub:shown', { running: publicRunning() });
+  focusHub();
+  setTimeout(() => win && !overlayUp && win.setAlwaysOnTop(false), 600);
 }
 
 function resumeGame() {
   if (!win) return;
   overlayUp = false;
-  win.setAlwaysOnTop(false);
-  win.minimize(); // Windows hands focus back to the game window
   send('hub:hidden');
+  unpauseGame();
+  win.setAlwaysOnTop(false);
+  win.hide(); // the hub waits in the tray; Home brings it back
+  if (gameHwnd) setTimeout(() => native.focus(gameHwnd), 30);
+}
+
+// Leave overlay mode but keep Home on screen (the game closed)
+function overlayToHome() {
+  unpauseGame();
+  overlayUp = false;
+  if (!win) return;
+  win.setAlwaysOnTop(false);
+  send('hub:shown', { running: null, overlay: false });
+  applyWindowMode(readConfig().fullscreen);
 }
 
 function registerHotkey() {
@@ -172,13 +279,14 @@ function killImage(image) {
 }
 
 setInterval(async () => {
-  if (!running || !running.image || Date.now() - running.startedAt < 5000) return;
+  if (!running || !running.image || Date.now() - running.startedAt < 5000 || pausedPids.length) return;
   if (await isImageRunning(running.image)) { running.misses = 0; return; }
   if (++running.misses < 2) return;
+  const wasOverlay = overlayUp;
   setRunning(null);
-  overlayUp = false;
-  if (win) win.setAlwaysOnTop(false);
-  if (readConfig().returnHomeOnExit && win && win.isMinimized()) showHome();
+  gameHwnd = 0;
+  if (wasOverlay) { overlayToHome(); return; }
+  if (readConfig().returnHomeOnExit && win && (!win.isVisible() || win.isMinimized())) showHome();
 }, 2500);
 
 async function detectRunningLichii() {
@@ -193,10 +301,11 @@ ipcMain.handle('game:running', () => publicRunning());
 ipcMain.handle('game:close', async () => {
   if (!running) return { ok: true };
   if (!running.image) return { ok: false, error: 'This game was not started in a way the hub can close.' };
+  pausedPids = []; // the processes are about to be ended anyway
   await killImage(running.image);
   setRunning(null);
-  overlayUp = false;
-  if (win) win.setAlwaysOnTop(false);
+  gameHwnd = 0;
+  overlayToHome();
   return { ok: true };
 });
 ipcMain.handle('hub:resume', () => resumeGame());
@@ -316,7 +425,9 @@ ipcMain.handle('game:launch', (_e, game) => {
     if (image) setRunning({ game: shown, image, startedAt: Date.now(), misses: 0 });
     overlayUp = false;
     if (win) win.setAlwaysOnTop(false);
-    if (cfg.minimizeOnLaunch) setTimeout(() => win && win.minimize(), 1200);
+    unpauseGame();
+    // step aside for the game; the hub waits in the tray until Home is pressed
+    if (cfg.minimizeOnLaunch) setTimeout(() => { if (win && !overlayUp) win.hide(); }, 1200);
     return { ok: true, how };
   } catch (err) {
     return { ok: false, error: err.message };
@@ -373,12 +484,11 @@ ipcMain.handle('open:screenshots', () => {
 });
 
 ipcMain.handle('win:fullscreen', () => {
-  const on = !win.isFullScreen();
-  win.setFullScreen(on);
   const cfg = readConfig();
-  cfg.fullscreen = on;
+  cfg.fullscreen = !cfg.fullscreen;
   writeConfig(cfg);
-  return on;
+  if (!overlayUp) applyWindowMode(cfg.fullscreen);
+  return cfg.fullscreen;
 });
 ipcMain.handle('win:minimize', () => win.minimize());
 ipcMain.handle('app:quit', () => app.quit());

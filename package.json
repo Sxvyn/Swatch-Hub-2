@@ -1,7 +1,7 @@
 {
   "name": "switch-2-hub-for-lichii",
   "productName": "Switch 2 HUB for Lichii",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "A Switch 2-style Home menu for the Lichii emulator",
   "main": "main.js",
   "author": "You",
@@ -25,7 +25,11 @@
       "preload.js",
       "preload-pad.js",
       "lichii.js",
-      "renderer/**/*"
+      "native.js",
+      "build/icon.png",
+      "renderer/**/*",
+      "!node_modules/koffi/build/koffi/{darwin_*,freebsd_*,linux_*,musl_*,openbsd_*,win32_arm64,win32_ia32}/**",
+      "!node_modules/koffi/{src,doc,vendor}/**"
     ],
     "win": {
       "target": [
@@ -34,5 +38,8 @@
       "icon": "build/icon.png",
       "signAndEditExecutable": false
     }
+  },
+  "dependencies": {
+    "koffi": "^2.16.4"
   }
 }

@@ -6,7 +6,7 @@ A Switch 2-style Home menu for the [Lichii](https://github.com/zortos293/Eglanti
 
 ## Features
 - **Reads your Lichii library automatically.** Game folders come from Lichii's own settings, and games you add show up live with a NEW badge.
-- **Home button overlay.** While you play, press Home to bring up the menu over your game, resume, close it, or start something else.
+- **See-through Home overlay.** While you play, press Home and the menu floats over your paused game (dimmed in the background, like Steam, PS5 or Switch). Resume, close the game, or start something else.
 - **Made for controllers.** Use the D-pad or stick, A/B, and Options, or a keyboard and mouse.
 - **Box art and backgrounds.** Covers come from your game folders or you choose them per game; the selected game's art fills the background.
 - **Extras:** All Software grid, recently played order, dark/light themes, menu sounds, background music, hide or rename games.
@@ -36,7 +36,9 @@ While a game runs, the hub waits in the background. Bring up Home over the game 
 - **hold Select + Start** on any controller (Xbox, PlayStation, etc.)
 - the keyboard shortcut, **Ctrl+Shift+H** by default (change it in Settings → System)
 
-Your game is the first tile, marked Running. **A** resumes it, and **+ / X → Close software** quits it. Starting a different game asks to close the current one first. Press Home again to jump straight back in.
+The game pauses and stays visible, dimmed, behind Home, so your controller only moves the menu. Your game is the first tile, marked Running. **A** resumes it, and **+ / X → Close software** quits it. Starting a different game asks to close the current one first. Press Home again to jump straight back in.
+
+If Home doesn't appear over the game, set Lichii's full screen mode to **Borderless** (Graphics settings). Pausing can be turned off in **Settings → System → Home button**. While you play, the hub waits in the system tray.
 
 ## Controls
 | | Controller | Keyboard |
