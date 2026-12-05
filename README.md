@@ -1,6 +1,6 @@
-# Switch 2 HUB for Lichii
+# Swatch Hub 2
 
-A Switch 2-style Home menu for the [Lichii](https://github.com/zortos293/Eglantine) emulator on Windows. Big game tiles, a dock of round buttons, controller support, and a Home button that pops up over your game.
+A console-style Home menu and game launcher for Windows, built on its own engine: [Swatch Hub 2 engine](https://github.com/Sxvyn/swatch-hub-2-engine), a fork of [Lichii](https://github.com/zortos293/Eglantine). Big game tiles, a dock of round buttons, controller support, and a Home button that pops up over your game.
 
 ![Home screen](docs/home.png)
 
@@ -13,10 +13,14 @@ A Switch 2-style Home menu for the [Lichii](https://github.com/zortos293/Eglanti
 
 ![Running game on Home](docs/running.png)
 
+## How it fits together
+- **Swatch Hub 2** (this repo) is the Home menu you see: tiles, dock, overlay, settings.
+- **Swatch Hub 2 engine** runs the games. It is Lichii with a small bridge added, so the hub can pause, resume and close games cleanly and show each game's real title and icon. Stock Lichii still works too; the hub then falls back to freezing its process while Home is open.
+
 ## Install
-1. Download `Switch-2-HUB-for-Lichii-<version>-win.zip` from [Releases](../../releases), unzip it anywhere and run `Switch 2 HUB for Lichii.exe`.
+1. Download `Swatch-Hub-2-<version>-win.zip` from [Releases](../../releases), unzip it anywhere and run `Swatch Hub 2.exe`. Get the engine zip from the [engine's releases](https://github.com/Sxvyn/swatch-hub-2-engine/releases) and unzip it too.
    Windows SmartScreen may warn because the app isn't signed: choose **More info → Run anyway**.
-2. Open **Settings → Lichii → lichii.exe location** and pick your `lichii.exe`.
+2. Open **Settings → Lichii → lichii.exe location** and pick the engine's `lichii.exe`.
 3. That's it. The hub reads your game folders from `%APPDATA%\lichii\config\qt-config.ini`, the same list Lichii shows. You can add extra folders under **Settings → Game Library**.
 
 ![Settings](docs/settings.png)
@@ -58,9 +62,9 @@ Your settings are saved in `%APPDATA%\Lichii Hub\config.json`.
 ```
 npm install
 npm start          # run from source
-npm run dist       # build dist/Switch 2 HUB for Lichii-<version>-win.zip
+npm run dist       # build dist/Swatch Hub 2-<version>-win.zip
 ```
 The UI lives in `renderer/` (index.html, style.css, app.js). The Lichii connection logic is in `lichii.js`.
 
 ## License
-MIT. Switch 2 HUB for Lichii is a fan-made launcher. It isn't affiliated with or endorsed by Nintendo or the Lichii project. Nintendo Switch is a trademark of Nintendo. All icons and artwork in this repo are original.
+MIT. Swatch Hub 2 is a fan-made launcher. It isn't affiliated with or endorsed by Nintendo, Swatch or the Lichii project. The engine is GPL-3.0-or-later, like Lichii. All icons and artwork in this repo are original.

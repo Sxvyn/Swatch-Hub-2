@@ -1,4 +1,4 @@
-/* Switch 2 HUB for Lichii – home menu */
+/* Swatch Hub 2 – home menu */
 (() => {
   const hub = window.hub;
   const $ = s => document.querySelector(s);
@@ -166,6 +166,15 @@
       a.style.backgroundImage = `url("${fileUrl(g.cover)}")`;
       return a;
     }
+    if (g.icon) {
+      // The game's own square icon: shown whole, over a blurred, enlarged copy of itself
+      const a = el('div', 'art icon-art');
+      const u = `url("${fileUrl(g.icon)}")`;
+      a.innerHTML = '<i class="blur"></i><i class="ico"></i>';
+      a.querySelector('.blur').style.backgroundImage = u;
+      a.querySelector('.ico').style.backgroundImage = u;
+      return a;
+    }
     return genArt(g, g.source === 'lichii' ? 'via Lichii' : '');
   }
   function lichiiItem() { return { id: '__lichii', name: 'Lichii', isLichii: true }; }
@@ -292,7 +301,7 @@
 
   let bgFlip = false, bgCurrent = '';
   function setBackground(it) {
-    const src = it.background || it.cover || '';
+    const src = it.background || it.cover || it.icon || '';
     const key = src || (it.isLichii ? 'lichii' : 'none');
     if (key === bgCurrent) return;
     bgCurrent = key;
@@ -721,7 +730,7 @@
           row('Album folder', cfg.screenshotsFolder || 'Pictures\\Screenshots', 'Choose', async () => { const p = await hub.pickFolder(); if (p) await save({ screenshotsFolder: p }); }),
           el('h3', '', 'Controls'),
           el('div', 'note-box', 'Controller: D-pad or left stick to move · A (bottom button) to start · B to go back · Start/Menu for Options.<br>Keyboard: arrow keys · Enter · Esc · X for Options · F11 full screen · Home key to go back to your game.'),
-          row('Quit Switch 2 HUB for Lichii', '', '', () => hub.quit())
+          row('Quit Swatch Hub 2', '', '', () => hub.quit())
         );
       }
       const nodes = main.querySelectorAll('[data-nav]');
@@ -743,7 +752,7 @@
       ...(runningGame ? [{ label: `Close ${runningGame.name}`, danger: true, act: () => { closeOverlay(true); confirmClose(); } }] : []),
       { label: 'Minimize', act: () => { closeAll(); hub.minimize(); } },
       { label: 'Full screen on / off', act: () => { closeAll(); hub.toggleFullscreen(); } },
-      { label: 'Quit Switch 2 HUB for Lichii', danger: true, act: () => hub.quit() }
+      { label: 'Quit Swatch Hub 2', danger: true, act: () => hub.quit() }
     ]);
   }
   function openControllers() {

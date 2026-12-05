@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const lichii = require('./lichii');
 const native = require('./native');
+const engine = require('./engine');
 
 // Keep using the settings folder from before the rename, so nothing is lost
 app.setPath('userData', path.join(app.getPath('appData'), 'Lichii Hub'));
@@ -70,7 +71,7 @@ function createWindow() {
     transparent: true,
     backgroundColor: '#00000000',
     show: false,
-    title: 'Switch 2 HUB for Lichii',
+    title: 'Swatch Hub 2',
     icon: ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -87,7 +88,7 @@ function createWindow() {
 
   try {
     tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-    tray.setToolTip('Switch 2 HUB for Lichii');
+    tray.setToolTip('Swatch Hub 2');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Open Home', click: () => showHome() },
       { type: 'separator' },
@@ -132,6 +133,7 @@ process.on('exit', () => unpauseGame());
 let overlayUp = false;
 let gameHwnd = 0;
 let pausedPids = [];
+let pausedVia = null; // 'engine' (Swatch Hub 2 engine) or 'suspend' (stock Lichii / other games)
 
 function homeShowing() {
   return !!win && win.isVisible() && (overlayUp || (!win.isMinimized() && win.isFocused()));
@@ -153,18 +155,42 @@ function listPids(image) {
 }
 
 async function pauseGame() {
-  if (!running || !running.image || !readConfig().pauseOnHome || !native.available()) return false;
+  if (!running || !readConfig().pauseOnHome) return false;
+  // The Swatch Hub 2 engine pauses the game itself: clean, and its controller input stops too
+  if (engine.connected) {
+    const ok = await engine.ok('pause');
+    if (ok && overlayUp) { pausedVia = 'engine'; return true; }
+    if (ok) engine.ok('resume');
+    if (ok) return false;
+  }
+  // Fallback for stock Lichii and other programs: freeze the process while Home is open
+  if (!running.image || !native.available()) return false;
   const pids = await listPids(running.image);
   if (!overlayUp) return false; // Home was closed while we were looking
   const n = native.suspend(pids);
   pausedPids = n ? pids : [];
+  pausedVia = n ? 'suspend' : null;
   return n > 0;
 }
 function unpauseGame() {
-  if (!pausedPids.length) return;
-  try { native.resume(pausedPids); } catch {}
+  if (pausedVia === 'engine') engine.ok('resume');
+  if (pausedPids.length) { try { native.resume(pausedPids); } catch {} }
   pausedPids = [];
+  pausedVia = null;
 }
+
+// The engine says the game ended: treat it like the process closing, without waiting for polling
+engine.on('stopped', () => {
+  if (!running) return;
+  const wasOverlay = overlayUp;
+  pausedPids = []; pausedVia = null;
+  setRunning(null);
+  gameHwnd = 0;
+  engine.want(false);
+  if (wasOverlay) { overlayToHome(); return; }
+  if (readConfig().returnHomeOnExit && win && (!win.isVisible() || win.isMinimized())) showHome();
+});
+engine.on('started', title => { if (running && title && running.game.isLichii) send('game:running', publicRunning()); });
 
 function focusHub() {
   if (!win) return;
@@ -217,6 +243,7 @@ function resumeGame() {
   unpauseGame();
   win.setAlwaysOnTop(false);
   win.hide(); // the hub waits in the tray; Home brings it back
+  if (engine.connected) engine.ok('focus');
   if (gameHwnd) setTimeout(() => native.focus(gameHwnd), 30);
 }
 
@@ -260,7 +287,11 @@ ipcMain.handle('pad:config', () => { const c = readConfig(); return { homeCombo:
 // ---------- Running game tracking ----------
 let running = null; // { game, image, startedAt, misses }
 function publicRunning() { return running ? { game: running.game, startedAt: running.startedAt } : null; }
-function setRunning(r) { running = r; send('game:running', publicRunning()); }
+function setRunning(r) {
+  running = r;
+  engine.want(!!r);
+  send('game:running', publicRunning());
+}
 
 function imageFor(game, cfg) {
   if ((game.isLichii || cfg.launchMode !== 'direct') && cfg.lichiiPath) return path.basename(cfg.lichiiPath);
@@ -301,11 +332,24 @@ ipcMain.handle('game:running', () => publicRunning());
 ipcMain.handle('game:close', async () => {
   if (!running) return { ok: true };
   if (!running.image) return { ok: false, error: 'This game was not started in a way the hub can close.' };
+  const image = running.image;
+  // Ask the engine to stop the game properly (lets it finish saving); force it only if that fails
+  let stopped = false;
+  if (engine.connected) {
+    if (pausedVia === 'engine') await engine.ok('resume');
+    if (await engine.ok('stop')) {
+      for (let i = 0; i < 20 && !stopped; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        stopped = !(await isImageRunning(image));
+      }
+    }
+  }
   pausedPids = []; // the processes are about to be ended anyway
-  await killImage(running.image);
-  setRunning(null);
+  pausedVia = null;
+  if (!stopped) await killImage(image);
+  if (running) setRunning(null);
   gameHwnd = 0;
-  overlayToHome();
+  if (overlayUp) overlayToHome(); else send('hub:shown', { running: null, overlay: false });
   return { ok: true };
 });
 ipcMain.handle('hub:resume', () => resumeGame());

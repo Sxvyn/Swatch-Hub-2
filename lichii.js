@@ -141,6 +141,7 @@ const BUILTIN_DIRS = new Set(['SDMC', 'UserNAND', 'SysNAND']);
 function lichiiDataDir(cfg) {
   const cands = [];
   if (cfg.lichiiPath) cands.push(path.join(path.dirname(cfg.lichiiPath), 'user'));
+  if (cfg.lichiiPath) cands.push(path.join(path.dirname(cfg.lichiiPath), 'portable'));
   if (process.env.EDEN_APPDATA_ROAMING) cands.push(path.join(process.env.EDEN_APPDATA_ROAMING, 'lichii'));
   if (process.env.APPDATA) cands.push(path.join(process.env.APPDATA, 'lichii'));
   return cands.find(d => exists(path.join(d, 'config', 'qt-config.ini'))) || null;
@@ -200,6 +201,7 @@ function lichiiGames(cfg, status) {
   try { dirs = readGameDirs(ini); } catch (err) { status.errors.push(`Could not read ${ini}: ${err.message}`); return []; }
   status.lichiiDirs = dirs.map(d => d.path);
   const launched = readLaunched(cfg);
+  const exported = readEngineExport(cfg, status);
   const games = [];
   const seen = new Set();
   for (const d of dirs) {
@@ -214,14 +216,49 @@ function lichiiGames(cfg, status) {
       const stem = path.basename(file, path.extname(file));
       const cover = findImage(folder, [stem.toLowerCase(), name.toLowerCase(), ...(tid ? [tid.toLowerCase()] : []), ...COVER_NAMES]);
       const ts = tid && launched[tid] ? launched[tid].timestamp * 1000 : 0;
+      // The Swatch Hub 2 engine exports each game's real title and icon
+      const ex = exported.byPath.get(file.toLowerCase()) || (tid && exported.byId.get(tid));
+      if (ex) exported.used.add(ex);
       games.push({
-        id: tid ? 'nx-' + tid : slug(name), name, path: file, titleId: tid, cover,
+        id: tid ? 'nx-' + tid : (ex ? 'nx-' + ex.id : slug(name)), name: (ex && ex.title) || name, path: file, titleId: tid || (ex && ex.id),
+        cover, icon: ex && ex.icon && exists(ex.icon) ? ex.icon : null,
         background: findImage(folder, ['background', 'hero', 'banner', 'wallpaper']),
         source: 'lichii', lichiiPlayed: ts
       });
     }
   }
+  // Games the engine knows about that the folder scan didn't find (installed to NAND, other formats)
+  for (const ex of exported.list) {
+    if (exported.used.has(ex) || !ex.path || seen.has(ex.id)) continue;
+    if (!ex.id.endsWith('000')) continue;
+    seen.add(ex.id);
+    games.push({
+      id: 'nx-' + ex.id, name: ex.title || path.basename(ex.path), path: ex.path, titleId: ex.id,
+      cover: null, icon: ex.icon && exists(ex.icon) ? ex.icon : null,
+      source: 'lichii', lichiiPlayed: launched[ex.id] ? launched[ex.id].timestamp * 1000 : 0
+    });
+  }
   return games;
+}
+
+// <lichii data dir>/hub/library.json, written by the Swatch Hub 2 engine after each library scan
+function readEngineExport(cfg, status) {
+  const out = { list: [], byPath: new Map(), byId: new Map(), used: new Set() };
+  const dir = lichiiDataDir(cfg);
+  if (!dir) return out;
+  const file = path.join(dir, 'hub', 'library.json');
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const g of data.games || []) {
+      if (!g || !g.id) continue;
+      const entry = { id: String(g.id).toUpperCase(), title: g.title, path: g.path ? g.path.replace(/\//g, path.sep) : '', icon: g.icon ? g.icon.replace(/\//g, path.sep) : null };
+      out.list.push(entry);
+      if (entry.path) out.byPath.set(entry.path.toLowerCase(), entry);
+      out.byId.set(entry.id, entry);
+    }
+    status.engineExport = file;
+  } catch {}
+  return out;
 }
 
 function loadLibrary(cfg) {
@@ -298,7 +335,8 @@ function launch(game, cfg, shell) {
   }
   if (useLichii) {
     const args = splitArgs(fill(cfg.launchArgs || DEFAULT_ARGS, game, cfg));
-    const child = spawn(cfg.lichiiPath, args, { cwd: path.dirname(cfg.lichiiPath), detached: true, stdio: 'ignore' });
+    // SWATCHHUB_BRIDGE=1 turns on the Swatch Hub 2 engine's control channel (stock Lichii ignores it)
+    const child = spawn(cfg.lichiiPath, args, { cwd: path.dirname(cfg.lichiiPath), detached: true, stdio: 'ignore', env: { ...process.env, SWATCHHUB_BRIDGE: '1' } });
     child.on('error', () => {});
     child.unref();
     return 'lichii';

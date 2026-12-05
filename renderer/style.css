@@ -376,3 +376,8 @@ body.windowed #topbar { -webkit-app-region: drag; }
 body.windowed #topbar button, body.windowed #topbar .status { -webkit-app-region: no-drag; }
 body.windowed { border-radius: 1.2vh; overflow: hidden; }
 html:has(body.windowed) { background: transparent; }
+
+/* game icon from the engine: square art centered on a blurred copy */
+.icon-art { overflow: hidden; }
+.icon-art .blur { position: absolute; inset: -20%; background: center/cover no-repeat; filter: blur(2.4vh) saturate(1.3) brightness(.85); }
+.icon-art .ico { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); aspect-ratio: 1; background: center/cover no-repeat; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); }

@@ -1,8 +1,8 @@
 {
-  "name": "switch-2-hub-for-lichii",
-  "productName": "Switch 2 HUB for Lichii",
-  "version": "1.4.0",
-  "description": "A Switch 2-style Home menu for the Lichii emulator",
+  "name": "swatch-hub-2",
+  "productName": "Swatch Hub 2",
+  "version": "2.0.0",
+  "description": "A console-style Home menu and game launcher for Windows",
   "main": "main.js",
   "author": "You",
   "license": "MIT",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "com.lichii.hub",
-    "productName": "Switch 2 HUB for Lichii",
+    "productName": "Swatch Hub 2",
     "directories": {
       "output": "dist"
     },
@@ -25,6 +25,7 @@
       "preload.js",
       "preload-pad.js",
       "lichii.js",
+      "engine.js",
       "native.js",
       "build/icon.png",
       "renderer/**/*",
